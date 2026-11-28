@@ -17,6 +17,9 @@
                 <DataTrigger Binding="{Binding IncidentState}" Value="{x:Static tiInfra:TiState.Ok}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IncidentState}" Value="{x:Static tiInfra:TiState.Limited}">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IncidentState}" Value="{x:Static tiInfra:TiState.Incident}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                 </DataTrigger>
@@ -29,6 +32,9 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding LageState}" Value="{x:Static tiInfra:TiState.Ok}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LageState}" Value="{x:Static tiInfra:TiState.Limited}">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding LageState}" Value="{x:Static tiInfra:TiState.Incident}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />

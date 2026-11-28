@@ -4,11 +4,16 @@ using System.Text.Json;
 
 namespace PixFix.Infrastructure.Ti;
 
-/// <summary>Zustand einer Quelle des TI-Monitors (grün/rot/orange).</summary>
+/// <summary>Zustand einer Quelle des TI-Monitors (grün/gelb/rot/orange).</summary>
 public enum TiState
 {
     Unknown,
     Ok,
+
+    /// <summary>Einschränkung: Teilausfall oder automatisch erkannte, potenzielle Einschränkung – die TI ist nutzbar.</summary>
+    Limited,
+
+    /// <summary>Störung: (Voll-)Ausfall oder ausdrücklich gemeldete Störung.</summary>
     Incident,
 }
 
@@ -21,13 +26,20 @@ public sealed record TiCheck(TiState State, string Text, IReadOnlyList<string> D
 /// <summary>Beide Quellen zusammen (gematik TI-Status und TI-Lagebild).</summary>
 public sealed record TiResult(TiCheck Incidents, TiCheck Lage, DateTime CheckedLocal)
 {
+    /// <summary>Echte Störung (rot, blinkt).</summary>
     public bool HasIncident => Incidents.State == TiState.Incident || Lage.State == TiState.Incident;
+
+    /// <summary>Nur Einschränkungen, keine Störung (gelb, blinkt nicht).</summary>
+    public bool HasLimitation => !HasIncident && (Incidents.State == TiState.Limited || Lage.State == TiState.Limited);
 
     public bool IsIncomplete => Incidents.State == TiState.Unknown || Lage.State == TiState.Unknown;
 
-    public TiState Overall => HasIncident ? TiState.Incident : IsIncomplete ? TiState.Unknown : TiState.Ok;
+    public TiState Overall => HasIncident ? TiState.Incident : HasLimitation ? TiState.Limited : IsIncomplete ? TiState.Unknown : TiState.Ok;
 
-    public string Headline => HasIncident ? "STÖRUNG IN DER TI" : IsIncomplete ? "PRÜFUNG NICHT VOLLSTÄNDIG" : "TI OHNE AKTIVE STÖRUNG";
+    public string Headline => HasIncident ? "STÖRUNG IN DER TI"
+        : HasLimitation ? "EINSCHRÄNKUNG IN DER TI"
+        : IsIncomplete ? "PRÜFUNG NICHT VOLLSTÄNDIG"
+        : "TI OHNE AKTIVE STÖRUNG";
 
     public IEnumerable<string> Keys => Incidents.Keys.Concat(Lage.Keys);
 }
@@ -109,6 +121,7 @@ public sealed class TiMonitorClient(HttpClient http)
 
             var details = new List<string>();
             var keys = new List<string>();
+            var state = TiState.Ok;
             foreach (var item in data.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object)
@@ -122,9 +135,11 @@ public sealed class TiMonitorClient(HttpClient http)
                 var open = !item.TryGetProperty("closedAt", out var closed) || closed.ValueKind == JsonValueKind.Null;
                 if (open && code is 1 or 4)
                 {
-                    details.Add(item.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String
+                    var text = item.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String
                         ? title.GetString()!
-                        : "Aktive Einschränkung");
+                        : "Aktive Einschränkung";
+                    details.Add(text);
+                    state = Max(state, ClassifyIncidentTitle(text));
                     keys.Add("incident:" + (item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number
                         ? ((long)id.GetDouble()).ToString(CultureInfo.InvariantCulture)
                         : (keys.Count + 1).ToString(CultureInfo.InvariantCulture)));
@@ -133,7 +148,7 @@ public sealed class TiMonitorClient(HttpClient http)
 
             return details.Count == 0
                 ? new TiCheck(TiState.Ok, "Keine aktive Einschränkung", [], [])
-                : new TiCheck(TiState.Incident, $"{details.Count} aktive Einschränkung(en): {string.Join(", ", details.Take(2))}", details, keys);
+                : new TiCheck(state, $"{details.Count} aktive Einschränkung(en): {string.Join(", ", details.Take(2))}", details, keys);
         }
         catch (JsonException ex)
         {
@@ -156,6 +171,7 @@ public sealed class TiMonitorClient(HttpClient http)
 
             var details = new List<string>();
             var keys = new List<string>();
+            var state = TiState.Ok;
             foreach (var app in apps.EnumerateObject())
             {
                 if (app.Value.ValueKind == JsonValueKind.Object
@@ -166,16 +182,63 @@ public sealed class TiMonitorClient(HttpClient http)
                     var name = AppNames.TryGetValue(app.Name, out var display) ? display : app.Name;
                     details.Add($"{name} ({outage.GetString()})");
                     keys.Add($"lage:{app.Name}:{outage.GetString()}");
+                    state = Max(state, ClassifyOutage(outage.GetString()!));
                 }
             }
 
             return details.Count == 0
                 ? new TiCheck(TiState.Ok, "Alle Anwendungen verfügbar", [], [])
-                : new TiCheck(TiState.Incident, "Betroffen: " + string.Join(", ", details), details, keys);
+                : new TiCheck(state, "Betroffen: " + string.Join(", ", details), details, keys);
         }
         catch (JsonException ex)
         {
             return TiCheck.Failed(ex.Message);
         }
     }
+
+    /// <summary>
+    /// TI-Lagebild: „partial“ (Teilausfall, z. B. 89 % Verfügbarkeit) ist eine Einschränkung; alles andere außer „none“
+    /// (z. B. „full“) gilt als Störung.
+    /// </summary>
+    public static TiState ClassifyOutage(string outage) =>
+        outage.ToLowerInvariant() switch
+        {
+            "none" => TiState.Ok,
+            "partial" or "degraded" or "minor" => TiState.Limited,
+            _ => TiState.Incident,
+        };
+
+    /// <summary>
+    /// TI-Status: Die gematik führt dort „Einschränkungen“. Als Störung zählt eine Meldung nur, wenn der Titel ausdrücklich
+    /// eine Störung oder einen Ausfall nennt – automatisch erkannte „Pot. Einschränkung …“ bleiben eine Einschränkung.
+    /// </summary>
+    public static TiState ClassifyIncidentTitle(string title)
+    {
+        if (title.Contains("Pot.", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("Potenziell", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("Potentiell", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("autom. Erkennung", StringComparison.OrdinalIgnoreCase))
+        {
+            return TiState.Limited;
+        }
+
+        // Wortstamm „stör“ erfasst „Störung“ und „gestört“, „ausgefallen“ zusätzlich zu „Ausfall“.
+        return title.Contains("stör", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("Ausfall", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("ausgefallen", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("nicht verfügbar", StringComparison.OrdinalIgnoreCase)
+            || title.Contains("nicht erreichbar", StringComparison.OrdinalIgnoreCase)
+            ? TiState.Incident
+            : TiState.Limited;
+    }
+
+    private static TiState Max(TiState a, TiState b) => Rank(a) >= Rank(b) ? a : b;
+
+    private static int Rank(TiState state) => state switch
+    {
+        TiState.Incident => 3,
+        TiState.Limited => 2,
+        TiState.Ok => 1,
+        _ => 0,
+    };
 }

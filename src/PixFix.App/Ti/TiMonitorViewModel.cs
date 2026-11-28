@@ -11,8 +11,8 @@ using PixFix.Infrastructure.Ti;
 namespace PixFix.App.Ti;
 
 /// <summary>
-/// TI-Monitor (SPEC F9) wie in PixFix 69: Prüfung beim Start und optional alle 5 Minuten, Anzeige grün/rot/orange, rotes
-/// Blinken bei einer neuen Störung, bis der Monitor geöffnet wird. Abfragefehler bleiben im Modul (Anzeige „orange“).
+/// TI-Monitor (SPEC F9) wie in PixFix 69: Prüfung beim Start und optional alle 5 Minuten, Anzeige grün/gelb/rot/orange, rotes
+/// Blinken nur bei einer neuen Störung (nicht bei bloßen Einschränkungen), bis der Monitor geöffnet wird. Abfragefehler bleiben im Modul (Anzeige „orange“).
 /// </summary>
 public sealed class TiMonitorViewModel : ObservableObject
 {
@@ -188,7 +188,7 @@ public sealed class TiMonitorViewModel : ObservableObject
             var keys = checkedResult.Keys.ToHashSet(StringComparer.Ordinal);
             acknowledgedKeys.IntersectWith(keys);
             IsBlinking = Blink && checkedResult.HasIncident && !keys.IsSubsetOf(acknowledgedKeys);
-            if (checkedResult.HasIncident)
+            if (checkedResult.HasIncident || checkedResult.HasLimitation)
             {
                 logger.LogInformation("TI-Monitor: {Headline} – {Incidents} / {Lage}", checkedResult.Headline, checkedResult.Incidents.Text, checkedResult.Lage.Text);
             }
