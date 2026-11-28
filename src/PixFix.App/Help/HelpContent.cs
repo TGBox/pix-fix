@@ -186,7 +186,7 @@ public static class HelpContent
             + "wenn plötzlich viele Praxen mit demselben Problem anrufen.",
             [
                 new("Farben", [
-                    "Grün: keine aktive Störung. Rot: aktive Störung. Orange: eine Abfrage war nicht vollständig.",
+                    "Grün: keine aktive Störung. Gelb: Einschränkung (Teilausfall, TI nutzbar). Rot: aktive Störung. Orange: eine Abfrage war nicht vollständig.",
                     "Das TI-Feld unten in der Navigation ist immer sichtbar und blinkt rot bei einer neuen Störung. "
                     + "Ein Klick öffnet den Monitor und beendet das Blinken.",
                 ]),
