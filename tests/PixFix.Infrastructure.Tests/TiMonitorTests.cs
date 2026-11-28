@@ -18,7 +18,7 @@ public sealed class TiMonitorTests
             ]}
             """);
 
-        Assert.Equal(TiState.Incident, check.State);
+        Assert.Equal(TiState.Incident, check.State); // „KIM gestört“ nennt ausdrücklich eine Störung
         Assert.Equal(new[] { "KIM gestört", "E-Rezept langsam" }, check.Details);
         Assert.Equal(new[] { "incident:11", "incident:12" }, check.Keys);
         Assert.StartsWith("2 aktive Einschränkung(en)", check.Text, StringComparison.Ordinal);
@@ -48,10 +48,44 @@ public sealed class TiMonitorTests
             {"appStatus":{"kim":{"outage":"partial"},"epa":{"outage":"none"},"tianschluss":{"outage":"full"},"neu":{"outage":"partial"}}}
             """);
 
-        Assert.Equal(TiState.Incident, check.State);
+        Assert.Equal(TiState.Incident, check.State); // „full“ ist eine Störung
         Assert.Equal(new[] { "KIM (partial)", "TI-Anschluss (full)", "neu (partial)" }, check.Details);
         Assert.Contains("lage:kim:partial", check.Keys);
     }
+
+    [Fact]
+    public void AutomaticallyDetectedPartialOutagesAreOnlyALimitation()
+    {
+        // Lage vom 28.11.2026: gematik zeigt VSDM mit 89 % Verfügbarkeit – keine Störung, nur Einschränkung.
+        var incidents = TiMonitorClient.ParseIncidents("""
+            {"success":true,"data":[
+              {"id":21,"title":"Pot. Einschränkung bei VSDM (autom. Erkennung)","status":4,"closedAt":null},
+              {"id":22,"title":"Pot. Einschränkung bei E-Rezept (autom. Erkennung)","status":4,"closedAt":null},
+              {"id":23,"title":"Pot. Einschränkung bei ePA (autom. Erkennung)","status":4,"closedAt":null}
+            ]}
+            """);
+        var lage = TiMonitorClient.ParseLage("""
+            {"appStatus":{"erezept":{"outage":"partial"},"epa":{"outage":"partial"},"vsdm":{"outage":"partial"},"kim":{"outage":"none"}}}
+            """);
+        var result = new TiResult(incidents, lage, DateTime.Now);
+
+        Assert.Equal(TiState.Limited, incidents.State);
+        Assert.Equal(TiState.Limited, lage.State);
+        Assert.False(result.HasIncident);
+        Assert.True(result.HasLimitation);
+        Assert.Equal(TiState.Limited, result.Overall);
+        Assert.Equal("EINSCHRÄNKUNG IN DER TI", result.Headline);
+    }
+
+    [Theory]
+    [InlineData("Pot. Einschränkung bei KIM (autom. Erkennung)", TiState.Limited)]
+    [InlineData("Verzögerungen beim E-Rezept", TiState.Limited)]
+    [InlineData("Störung bei KIM", TiState.Incident)]
+    [InlineData("KIM gestört", TiState.Incident)]
+    [InlineData("E-Rezept-Fachdienst ausgefallen", TiState.Incident)]
+    [InlineData("Ausfall des VSDM-Fachdienstes", TiState.Incident)]
+    public void IncidentTitlesAreClassified(string title, TiState expected) =>
+        Assert.Equal(expected, TiMonitorClient.ClassifyIncidentTitle(title));
 
     [Fact]
     public void LageWithoutOutageIsOkAndInvalidIsUnknown()
@@ -71,6 +105,11 @@ public sealed class TiMonitorTests
         Assert.Equal(TiState.Unknown, new TiResult(ok, unknown, DateTime.Now).Overall);
         Assert.Equal(TiState.Incident, new TiResult(incident, unknown, DateTime.Now).Overall);
         Assert.Equal("STÖRUNG IN DER TI", new TiResult(incident, unknown, DateTime.Now).Headline);
+
+        var limited = new TiCheck(TiState.Limited, "y", ["y"], ["l"]);
+        Assert.Equal(TiState.Limited, new TiResult(limited, ok, DateTime.Now).Overall);
+        Assert.Equal(TiState.Limited, new TiResult(limited, unknown, DateTime.Now).Overall);
+        Assert.Equal(TiState.Incident, new TiResult(limited, incident, DateTime.Now).Overall);
     }
 
     [Fact]

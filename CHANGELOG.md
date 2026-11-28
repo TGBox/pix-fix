@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 
 ### Behoben
 
+- TI-Monitor: Teilausfälle (Lagebild „partial“) und automatisch erkannte „Pot. Einschränkung …“ erscheinen gelb als
+  „EINSCHRÄNKUNG IN DER TI“ statt rot als Störung; rot und Blinken nur noch bei echter Störung bzw. Ausfall.
 - Schreibbereiche ohne einen einzigen Bereich zeigen „Noch kein Bereich vorhanden“ mit „Bereich anlegen …“ statt eines
   Hinweises auf Reiter, die sich noch gar nicht anlegen lassen.
 - Dialog „Schreibbereiche verwalten“: Spalte „Geschützt“ wird vollständig angezeigt (ja/nein), der Name nutzt die
