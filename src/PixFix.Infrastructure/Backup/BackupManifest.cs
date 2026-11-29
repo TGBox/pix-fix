@@ -18,6 +18,9 @@ public sealed record BackupManifest(
 {
     public const string FileName = "manifest.json";
     public const string FormatName = "PixFix-Sicherung";
+
+    /// <summary>Wissenspaket (SPEC F18): gleicher Aufbau, die Datenbank enthält aber nur ausgewählte Wissenseinträge.</summary>
+    public const string PackageFormatName = "PixFix-Wissenspaket";
     public const string CurrentVersion = "4.0";
     public const string DatabaseEntry = "pixfix.db";
     public const string AssetsPrefix = "assets/";
@@ -34,6 +37,9 @@ public enum BackupKind
 
     /// <summary>PixFix 69 vor SQLite: XML-Dateien.</summary>
     Legacy21,
+
+    /// <summary>Wissenspaket (SPEC F18): nur Wissenseinträge, keine vollständige Sicherung.</summary>
+    KnowledgePackage,
 }
 
 /// <summary>Kopfdaten einer geprüften oder gelesenen Sicherung.</summary>
@@ -50,6 +56,7 @@ public sealed record BackupInfo(
     public string KindText => Kind switch
     {
         BackupKind.Current => "PixFix-Sicherung " + Version,
+        BackupKind.KnowledgePackage => "PixFix-Wissenspaket " + Version,
         BackupKind.Legacy30 => "PixFix-69-Sicherung " + Version + " (SQLite)",
         _ => "PixFix-69-Sicherung " + Version + " (XML)",
     };

@@ -131,7 +131,7 @@ public sealed class BackupWriter(AppPaths paths, PixFixDatabase database, TimePr
         return connection;
     }
 
-    private static BackupFileEntry AddFile(ZipArchive zip, string source, string relative, CompressionLevel level)
+    internal static BackupFileEntry AddFile(ZipArchive zip, string source, string relative, CompressionLevel level)
     {
         var entry = zip.CreateEntry(relative, level);
         using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

@@ -16,4 +16,7 @@ public sealed record KnowledgeListItem
     public bool IsProtected { get; init; }
     public bool IsArchived { get; init; }
     public DateTimeOffset UpdatedUtc { get; init; }
+
+    /// <summary>Von wem der Eintrag übernommen wurde (SPEC F18); leer bei eigenen Einträgen.</summary>
+    public string Origin { get; init; } = string.Empty;
 }

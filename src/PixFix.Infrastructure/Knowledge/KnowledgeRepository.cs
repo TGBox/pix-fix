@@ -51,7 +51,7 @@ public sealed class KnowledgeRepository(PixFixDatabase database, AssetStore asse
             db,
             """
             SELECT e.id, e.section_id, s.name AS section_name, s.sort_order AS section_order, e.sort_order, e.title, e.tags,
-                   e.ocr_text, e.plain_text, e.is_favorite, e.is_protected, e.is_archived, e.updated_utc
+                   e.ocr_text, e.plain_text, e.is_favorite, e.is_protected, e.is_archived, e.updated_utc, e.origin
             FROM knowledge_entries e JOIN knowledge_sections s ON s.id = e.section_id
             ORDER BY s.sort_order, s.name, e.sort_order, e.title;
             """,
@@ -76,6 +76,7 @@ public sealed class KnowledgeRepository(PixFixDatabase database, AssetStore asse
                 IsProtected = reader.GetFlag("is_protected"),
                 IsArchived = reader.GetFlag("is_archived"),
                 UpdatedUtc = ParseTime(reader.GetText("updated_utc")),
+                Origin = reader.GetText("origin"),
             });
         }
 
@@ -512,7 +513,17 @@ public sealed class KnowledgeRepository(PixFixDatabase database, AssetStore asse
         using var db = database.Open();
         using var tx = db.BeginTransaction();
         EnsureNotProtected(db, tx, entryId);
+        var trashId = TrashEntry(db, tx, entryId, time.GetUtcNow());
+        tx.Commit();
+        return trashId;
+    }
 
+    /// <summary>
+    /// Verschiebt einen Eintrag innerhalb einer laufenden Transaktion in den Papierkorb (ohne Prüfung auf „geschützt“ –
+    /// die übernimmt der Aufrufer). Auch für die Wissensübernahme (SPEC F18: „meinen ersetzen“).
+    /// </summary>
+    internal static string TrashEntry(SqliteConnection db, SqliteTransaction tx, string entryId, DateTimeOffset nowUtc)
+    {
         var snapshot = ReadSnapshot(db, tx, entryId) ?? throw new InvalidOperationException("Eintrag nicht gefunden.");
         var trashId = Guid.NewGuid().ToString("N");
         db.Execute(
@@ -521,11 +532,10 @@ public sealed class KnowledgeRepository(PixFixDatabase database, AssetStore asse
             ("$id", trashId),
             ("$kind", TrashKind),
             ("$original", entryId),
-            ("$now", time.GetUtcNow().ToDb()),
+            ("$now", nowUtc.ToDb()),
             ("$json", JsonSerializer.Serialize(snapshot)));
         db.Execute("DELETE FROM copy_actions WHERE owner_kind = 'knowledge' AND owner_id = $id;", tx, ("$id", entryId));
         db.Execute("DELETE FROM knowledge_entries WHERE id = $id;", tx, ("$id", entryId));
-        tx.Commit();
         return trashId;
     }
 

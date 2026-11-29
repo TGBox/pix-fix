@@ -50,6 +50,10 @@ public sealed class RestoreService(
                 case BackupKind.Legacy30:
                     ImportLegacy(ExtractLegacy(zip, info, progress), stage, report, progress, 20);
                     break;
+                case BackupKind.KnowledgePackage:
+                    // Ein Wissenspaket enthält nur Wissenseinträge – als Wiederherstellung würde es alles andere löschen.
+                    throw new BackupException(
+                        "Diese Datei ist ein Wissenspaket, keine Sicherung. Bitte in der Wissensdatenbank über „Wissen übernehmen …“ laden.");
                 default:
                     StageLegacy21(zip, info, stage, report, progress);
                     break;

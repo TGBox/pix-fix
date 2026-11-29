@@ -24,6 +24,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 
 ### Hinzugefügt
 
+- Wissen weitergeben (SPEC F18): „Wissen exportieren …“ speichert ausgewählte Abschnitte oder den geöffneten Eintrag der
+  Wissensdatenbank als Wissenspaket (`.pixfix-wissen`) – nur Wissenseinträge und ihre Bilder, keine Anrufe, Vorlagen
+  oder Einstellungen. „Wissen übernehmen …“ lädt Einträge aus dem Wissenspaket oder der Sicherung eines Kollegen in den
+  eigenen Bestand: Die Quelle wird vollständig geprüft, je Eintrag steht „neu“, „schon vorhanden“ oder „anders als
+  meiner“; abweichende Einträge werden nie stillschweigend überschrieben (überspringen, als Kopie übernehmen oder den
+  eigenen ersetzen – der wandert in den Papierkorb, geschützte nie). Vorher wird der eigene Stand gesichert; die
+  Herkunft steht danach am Eintrag. Ein Wissenspaket lässt sich nicht versehentlich als Sicherung wiederherstellen.
 - Neue Platzhalter `{DATUM}`, `{UHRZEIT}` und `{MINUTEN}` für Vorlagen und Rechnungs-Mail (inklusive anklickbarer Pills).
 - Diktat im Editor (Wissensdatenbank, Schreibbereiche): „Diktieren“ nimmt über das Mikrofon auf und fügt den Text ein,
   den ein lokal vorhandenes Whisper erkennt – als Programm (whisper.cpp, openai-whisper) oder lokaler Server

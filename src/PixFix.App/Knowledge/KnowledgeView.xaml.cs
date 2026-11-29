@@ -46,6 +46,8 @@ public partial class KnowledgeView : UserControl, IShortcutTarget
             viewModel.TrashRequested -= OnTrashRequested;
             viewModel.SectionsRequested -= OnSectionsRequested;
             viewModel.ImageSearchRequested -= OnImageSearchRequested;
+            viewModel.ExportRequested -= OnExportRequested;
+            viewModel.ImportRequested -= OnImportRequested;
         }
 
         viewModel = e.NewValue as KnowledgeViewModel;
@@ -54,6 +56,8 @@ public partial class KnowledgeView : UserControl, IShortcutTarget
             viewModel.TrashRequested += OnTrashRequested;
             viewModel.SectionsRequested += OnSectionsRequested;
             viewModel.ImageSearchRequested += OnImageSearchRequested;
+            viewModel.ExportRequested += OnExportRequested;
+            viewModel.ImportRequested += OnImportRequested;
         }
     }
 
@@ -130,6 +134,35 @@ public partial class KnowledgeView : UserControl, IShortcutTarget
         finally
         {
             openImageSearch = null;
+        }
+    }
+
+    private void OnExportRequested(object? sender, EventArgs e)
+    {
+        EditorPanel.FlushSave();
+        if (viewModel is not null)
+        {
+            new KnowledgeExportWindow(viewModel) { Owner = Window.GetWindow(this) }.ShowDialog();
+        }
+    }
+
+    private void OnImportRequested(object? sender, EventArgs e)
+    {
+        if (viewModel is null)
+        {
+            return;
+        }
+
+        EditorPanel.FlushSave();
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Wissenspaket oder Sicherung eines Kollegen wählen",
+            Filter = KnowledgeTransfer.SourceFilter,
+        };
+        var owner = Window.GetWindow(this);
+        if (dialog.ShowDialog(owner) == true)
+        {
+            new KnowledgeImportWindow(viewModel, dialog.FileName) { Owner = owner }.ShowDialog();
         }
     }
 

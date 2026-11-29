@@ -62,9 +62,11 @@ public sealed class KnowledgeViewModel : ObservableObject, IDocumentEditorHost
         TemplateRepository templates,
         ImageSearchService imageSearch,
         UndoService undo,
+        KnowledgeTransfer transfer,
         ILogger<KnowledgeViewModel> logger)
     {
         this.undo = undo;
+        Transfer = transfer;
         this.repository = repository;
         this.documents = documents;
         this.ocr = ocr;
@@ -92,6 +94,33 @@ public sealed class KnowledgeViewModel : ObservableObject, IDocumentEditorHost
 
     /// <summary>Die Ansicht öffnet daraufhin die Abschnittsverwaltung.</summary>
     public event EventHandler? SectionsRequested;
+
+    /// <summary>Die Ansicht öffnet daraufhin „Wissen exportieren“ (SPEC F18).</summary>
+    public event EventHandler? ExportRequested;
+
+    /// <summary>Die Ansicht fragt daraufhin nach der Quelle und öffnet „Wissen übernehmen“ (SPEC F18).</summary>
+    public event EventHandler? ImportRequested;
+
+    public RelayCommand ExportKnowledgeCommand => exportKnowledgeCommand ??= new RelayCommand(() => ExportRequested?.Invoke(this, EventArgs.Empty));
+
+    public RelayCommand ImportKnowledgeCommand => importKnowledgeCommand ??= new RelayCommand(() => ImportRequested?.Invoke(this, EventArgs.Empty));
+
+    /// <summary>Dienste für Wissenspaket und Übernahme, für die beiden Fenster.</summary>
+    public KnowledgeTransfer Transfer { get; }
+
+    /// <summary>Alle Einträge ohne Inhalt, wie zuletzt geladen (für die Auswahl beim Export).</summary>
+    public IReadOnlyList<KnowledgeListItem> AllEntries => entries;
+
+    /// <summary>Kein Eintrag bleibt geöffnet – vor einer Übernahme, die Einträge ersetzen kann.</summary>
+    public void CloseSelectedEntry() => SelectedHit = null;
+
+    /// <summary>Nach einer Übernahme neu laden; die Suche wird geleert, damit die neuen Einträge sichtbar sind.</summary>
+    public void ReloadAfterImport(int count)
+    {
+        Query = string.Empty;
+        Reload();
+        Status = count == 1 ? "1 Eintrag übernommen." : $"{count} Einträge übernommen.";
+    }
 
     /// <summary>Kopier-Buttons des ausgewählten Eintrags.</summary>
     public ObservableCollection<CopyAction> CopyActions { get; } = [];
@@ -271,6 +300,8 @@ public sealed class KnowledgeViewModel : ObservableObject, IDocumentEditorHost
     }
 
     private RelayCommand? imageSearchCommand;
+    private RelayCommand? exportKnowledgeCommand;
+    private RelayCommand? importKnowledgeCommand;
 
     /// <summary>Treffer der Bildsuche öffnen: Eintrag auswählen und zum Bild springen.</summary>
     public void OpenImageHit(string entryId, string assetId)
