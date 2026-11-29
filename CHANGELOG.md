@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 
 ### Behoben
 
+- Rechnungs-Mail: Der Standardtext verwendet jetzt die Platzhalter `{LNUM}`, `{DATUM}`, `{UHRZEIT}`, `{ID}` und
+  `{MINUTEN}` statt leerer eckiger Klammern; aus PixFix 69 übernommene Alt-Texte mit leeren Klammern werden beim
+  Import und beim Laden bestehender Datenbanken automatisch umgestellt.
 - TI-Monitor: Teilausfälle (Lagebild „partial“) und automatisch erkannte „Pot. Einschränkung …“ erscheinen gelb als
   „EINSCHRÄNKUNG IN DER TI“ statt rot als Störung; rot und Blinken nur noch bei echter Störung bzw. Ausfall.
 - Schreibbereiche ohne einen einzigen Bereich zeigen „Noch kein Bereich vorhanden“ mit „Bereich anlegen …“ statt eines
@@ -21,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 
 ### Hinzugefügt
 
+- Neue Platzhalter `{DATUM}`, `{UHRZEIT}` und `{MINUTEN}` für Vorlagen und Rechnungs-Mail (inklusive anklickbarer Pills).
 - Diktat im Editor (Wissensdatenbank, Schreibbereiche): „Diktieren“ nimmt über das Mikrofon auf und fügt den Text ein,
   den ein lokal vorhandenes Whisper erkennt – als Programm (whisper.cpp, openai-whisper) oder lokaler Server
   (whisper.cpp-Server, OpenAI-kompatibel). Einrichtung unter Einstellungen → Diktat, standardmäßig aus.

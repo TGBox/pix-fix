@@ -1,3 +1,4 @@
+using PixFix.Core.Templates;
 using PixFix.Infrastructure.Data;
 
 namespace PixFix.Infrastructure.Settings;
@@ -92,14 +93,7 @@ public static class SettingKeys
     public const string BillingMailSubjectDefault = "Kostenpflichtiger Support";
 
     /// <summary>Text der Rechnungs-Mail, solange keiner eingerichtet ist; Platzhalter wie in den E-Mail-Vorlagen.</summary>
-    public const string BillingMailBodyDefault =
-        "Hallo,\r\n\r\n"
-        + "bitte für den folgenden kostenpflichtigen Support eine Rechnung erstellen.\r\n\r\n"
-        + "L-Nummer: {LNUM}\r\n"
-        + "ID: {ID}\r\n\r\n"
-        + "Anliegen: {WARUM}\r\n"
-        + "Durchgeführt: {LOESUNG}\r\n\r\n"
-        + "Vielen Dank!";
+    public const string BillingMailBodyDefault = BillingMailTemplate.DefaultBody;
 
     /// <summary>Wert von <see cref="DialMethod"/> für die Windows-Wählhilfe (<c>dialer.exe</c>); sonst <c>tel:</c>.</summary>
     public const string DialMethodTapi = "Windows-TAPI-Wählhilfe";
@@ -115,6 +109,27 @@ public sealed class SettingsRepository(PixFixDatabase database)
     {
         using var db = database.Open();
         return db.Scalar("SELECT value FROM settings WHERE key = $key;", null, ("$key", key)) as string ?? defaultValue;
+    }
+
+    /// <summary>
+    /// Returns the billing email body, falling back to <see cref="SettingKeys.BillingMailBodyDefault"/> when unset or blank
+    /// and upgrading legacy PixFix 69 empty-bracket placeholders once in place.
+    /// </summary>
+    public string GetBillingMailBody()
+    {
+        var raw = Get(SettingKeys.BillingMailBody, SettingKeys.BillingMailBodyDefault);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return SettingKeys.BillingMailBodyDefault;
+        }
+
+        var upgraded = BillingMailTemplate.UpgradeLegacyBody(raw);
+        if (!string.Equals(upgraded, raw, StringComparison.Ordinal))
+        {
+            Set(SettingKeys.BillingMailBody, upgraded);
+        }
+
+        return upgraded;
     }
 
     /// <summary>Ja/Nein-Einstellung: „true“/„1“ bzw. „false“/„0“; fehlt sie oder ist sie unlesbar, gilt <paramref name="defaultValue"/>.</summary>

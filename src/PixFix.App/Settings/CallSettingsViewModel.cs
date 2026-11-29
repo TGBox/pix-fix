@@ -64,7 +64,7 @@ public sealed class CallSettingsViewModel : ObservableObject
 
     public string BillingMailBody
     {
-        get => settings.Get(SettingKeys.BillingMailBody, SettingKeys.BillingMailBodyDefault);
+        get => settings.GetBillingMailBody();
         set => Set(SettingKeys.BillingMailBody, value);
     }
 
