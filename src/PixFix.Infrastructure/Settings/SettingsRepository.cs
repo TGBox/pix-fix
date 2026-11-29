@@ -58,6 +58,30 @@ public static class SettingKeys
     /// <summary>Letzte Fehlermeldung der automatischen Sicherung (leer = letzte Sicherung erfolgreich).</summary>
     public const string AutoBackupLastError = "backup.auto_last_error";
 
+    /// <summary>Diktat mit lokalem Whisper: "off" (Standard), "program" (z. B. whisper-cli.exe) oder "server" (HTTP).</summary>
+    public const string DictationMode = "dictation.mode";
+    public const string DictationModeOff = "off";
+    public const string DictationModeProgram = "program";
+    public const string DictationModeServer = "server";
+
+    /// <summary>Whisper-Programm (z. B. whisper-cli.exe von whisper.cpp oder whisper.exe aus Python).</summary>
+    public const string DictationProgram = "dictation.program";
+
+    /// <summary>Modell für das Programm: Pfad zur Modelldatei (ggml-*.bin) oder Modellname (z. B. „small“).</summary>
+    public const string DictationModel = "dictation.model";
+
+    /// <summary>Aufrufparameter mit Platzhaltern {audio}, {model}, {language}, {output}, {outdir}; leer = whisper.cpp-Vorlage.</summary>
+    public const string DictationArguments = "dictation.arguments";
+
+    /// <summary>Adresse des lokalen Whisper-Servers (whisper.cpp-Server oder OpenAI-kompatibel).</summary>
+    public const string DictationServerUrl = "dictation.server_url";
+
+    /// <summary>Optionaler Modellname, der an den Server übergeben wird (Feld „model“).</summary>
+    public const string DictationServerModel = "dictation.server_model";
+
+    /// <summary>Sprache der Aufnahme (ISO-Code, Standard „de“; „auto“ = automatisch erkennen).</summary>
+    public const string DictationLanguage = "dictation.language";
+
     /// <summary>Wert von <see cref="DialMethod"/> für <c>tel:</c> (Unify Phone o. Ä.), Standard in PixFix 69.</summary>
     public const string DialMethodStandard = "Windows-Standard (tel:)";
 

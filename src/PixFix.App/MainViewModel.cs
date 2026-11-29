@@ -57,6 +57,7 @@ public sealed class MainViewModel : ObservableObject
             settings.Calls.Reload();
             settings.Backup.Refresh();
             settings.General.Reload();
+            settings.Dictation.Reload();
             OnPropertyChanged(nameof(IsSidebarCollapsed));
         };
 

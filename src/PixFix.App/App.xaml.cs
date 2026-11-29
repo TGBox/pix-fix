@@ -13,6 +13,7 @@ using PixFix.Infrastructure.Data;
 using PixFix.Infrastructure.Knowledge;
 using PixFix.Infrastructure.Ocr;
 using PixFix.Infrastructure.Templates;
+using PixFix.Infrastructure.Speech;
 using PixFix.Infrastructure.Ti;
 using PixFix.Infrastructure.Images;
 using System.Windows.Input;
@@ -94,6 +95,9 @@ public partial class App : Application
         builder.Services.AddSingleton<BackupViewModel>();
         builder.Services.AddSingleton(_ => new TiMonitorClient(TiMonitorClient.CreateHttpClient()));
         builder.Services.AddSingleton<TiMonitorViewModel>();
+        builder.Services.AddSingleton(_ => new WhisperTranscriber(WhisperTranscriber.CreateHttpClient()));
+        builder.Services.AddSingleton<PixFix.App.Editing.DictationService>();
+        builder.Services.AddSingleton<DictationSettingsViewModel>();
         builder.Services.AddSingleton(_ => new UpdateChecker(
             UpdateChecker.CreateHttpClient(PixFix.Core.Updates.AppVersion.Format(UpdateViewModel.CurrentVersion))));
         builder.Services.AddSingleton<UpdateViewModel>();
@@ -124,6 +128,7 @@ public partial class App : Application
         var startupServices = host.Services;
         var templateStore = startupServices.GetRequiredService<TemplateRepository>();
         PixFix.App.Editing.DocumentEditor.SnippetStore = templateStore;
+        PixFix.App.Editing.DocumentEditor.Dictation = startupServices.GetRequiredService<PixFix.App.Editing.DictationService>();
         PixFix.App.Editing.DocumentEditor.ManageSnippets = owner =>
         {
             var templates = new TemplatesViewModel(

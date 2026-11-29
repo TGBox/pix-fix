@@ -48,6 +48,7 @@ public static class IconGlyphs
     public const string InsertImage = "\uF48C";
     public const string CopyButton = "\uE420";
     public const string Snippets = "\uECB0";
+    public const string Microphone = "\uE7FA";
     public const string PreviousHit = "\uF2B7";
     public const string NextHit = "\uF2A4";
     public const string Menu = "\uF561";

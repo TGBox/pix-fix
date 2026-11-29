@@ -13,6 +13,7 @@ using PixFix.App.Common;
 using PixFix.Core.Common;
 using PixFix.Core.Knowledge;
 using PixFix.Core.Templates;
+using PixFix.Infrastructure.Speech;
 using PixFix.Infrastructure.Templates;
 
 namespace PixFix.App.Editing;
@@ -56,6 +57,7 @@ public partial class DocumentEditor : UserControl
         {
             ThemeService.ThemeChanged -= OnThemeChanged;
             FlushSave();
+            CancelOwnDictation();
         };
 
         Editor.TextChanged += OnEditorTextChanged;
@@ -423,6 +425,130 @@ public partial class DocumentEditor : UserControl
 
     /// <summary>Öffnet die Bausteinverwaltung (Vorlagenfenster); beim Programmstart gesetzt.</summary>
     public static Action<Window?>? ManageSnippets { get; set; }
+
+    /// <summary>Diktat mit lokalem Whisper; wird beim Start gesetzt (siehe App).</summary>
+    public static DictationService? Dictation { get; set; }
+
+    private bool transcribing;
+    private string? dictationEntryId;
+
+    /// <summary>Erster Klick startet die Aufnahme, zweiter beendet sie und fügt den erkannten Text an der Schreibmarke ein.</summary>
+    private async void OnDictate(object sender, RoutedEventArgs e)
+    {
+        if (Dictation is not { } dictation || host is not { } vm || transcribing)
+        {
+            UpdateDictationButton();
+            return;
+        }
+
+        if (dictation.IsRecording && !ReferenceEquals(dictation.Owner, this))
+        {
+            vm.Status = "Es läuft bereits ein Diktat in einem anderen Bereich.";
+            UpdateDictationButton();
+            return;
+        }
+
+        try
+        {
+            if (!dictation.IsRecording)
+            {
+                if (!vm.CanEdit || Editor.IsReadOnly || documentEntryId is null)
+                {
+                    vm.Status = "Diktieren geht nur in einem bearbeitbaren Eintrag.";
+                    return;
+                }
+
+                dictationEntryId = documentEntryId;
+                await dictation.StartAsync(this);
+                vm.Status = "Aufnahme läuft – sprechen und dann „Diktat beenden“ klicken.";
+                return;
+            }
+
+            transcribing = true;
+            UpdateDictationButton();
+            vm.Status = "Sprache wird umgewandelt …";
+            var text = await dictation.StopAndTranscribeAsync();
+            InsertDictation(text);
+        }
+        catch (DictationException ex)
+        {
+            vm.Status = ex.Message;
+        }
+        finally
+        {
+            transcribing = false;
+            UpdateDictationButton();
+        }
+    }
+
+    private void UpdateDictationButton()
+    {
+        var recording = Dictation is { IsRecording: true } d && ReferenceEquals(d.Owner, this);
+        DictateButton.IsChecked = recording;
+        DictateButton.IsEnabled = !transcribing;
+        DictateButton.Content = transcribing ? "Wird umgewandelt …" : recording ? "Diktat beenden" : "Diktieren";
+    }
+
+    /// <summary>
+    /// Fügt den Text an der Schreibmarke ein (ersetzt eine Auswahl). Wurde der Eintrag inzwischen gewechselt oder der
+    /// Editor geschlossen, landet der Text in der Zwischenablage statt im falschen Dokument.
+    /// </summary>
+    private void InsertDictation(string text)
+    {
+        if (host is not { } vm)
+        {
+            return;
+        }
+
+        if (text.Length == 0)
+        {
+            vm.Status = "Whisper hat keine Sprache erkannt.";
+            return;
+        }
+
+        if (!IsLoaded || !vm.CanEdit || Editor.IsReadOnly || documentEntryId is null || documentEntryId != dictationEntryId)
+        {
+            try
+            {
+                Clipboard.SetText(text);
+                vm.Status = "Der Eintrag wurde gewechselt – der diktierte Text liegt in der Zwischenablage.";
+            }
+            catch (System.Runtime.InteropServices.ExternalException ex)
+            {
+                vm.Status = "Diktierter Text konnte nicht eingefügt werden: " + ex.Message;
+            }
+
+            return;
+        }
+
+        var before = Editor.Selection.Start.GetTextInRun(LogicalDirection.Backward);
+        Editor.BeginChange();
+        try
+        {
+            Editor.Selection.Text = WhisperTranscriber.JoinAfter(before, text);
+            Editor.Selection.Select(Editor.Selection.End, Editor.Selection.End);
+        }
+        finally
+        {
+            Editor.EndChange();
+        }
+
+        Editor.Focus();
+        vm.Status = "Diktat eingefügt.";
+    }
+
+    /// <summary>Editor wird ausgeblendet: eigene laufende Aufnahme verwerfen, damit das Mikrofon nicht offen bleibt.</summary>
+    private void CancelOwnDictation()
+    {
+        if (Dictation is { IsRecording: true } dictation && ReferenceEquals(dictation.Owner, this))
+        {
+            _ = dictation.CancelAsync();
+            if (host is { } vm)
+            {
+                vm.Status = "Diktat abgebrochen.";
+            }
+        }
+    }
 
     /// <summary>Menü wie in PixFix 69: Bausteine (⌘ = Code-Block), aus Auswahl speichern, verwalten.</summary>
     private void OnSnippets(object sender, RoutedEventArgs e)

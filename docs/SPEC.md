@@ -182,7 +182,7 @@ Weg über py-connect oder Portierung der UI-Automatisierung.
 
 - Fenstergröße/-position, zuletzt geöffneter Bereich, Bereichsreihenfolge, Spaltenbreiten der Trefferlisten, Splitterpositionen.
 - Splitterregel: Gespeichert wird die **Wunschposition**; nur echte Benutzerbewegungen speichern; bei zu kleinem Fenster nur temporär begrenzen.
-- Rechtschreibprüfung an/aus und Sprache, Mailprogramm, Wählmethode, AnyDesk-Pfad, TI-Monitor-Optionen.
+- Rechtschreibprüfung an/aus und Sprache, Mailprogramm, Wählmethode, AnyDesk-Pfad, TI-Monitor-Optionen, Diktat (F17).
 - Neue Einstellungen haben immer sinnvolle Standardwerte; alte Einstellungsdateien bleiben lesbar.
 
 ### F14 – Sonstiges · K
@@ -233,6 +233,19 @@ Allgemein, wirkt sofort, je Nutzer in `settings`).
   `ActionButton.Icon`, `.Role` (Neutral, Primary, Create, Danger, Warning, Action) und `.Description`.
 - **Vorlagen:** Platzhalter erscheinen als anklickbare Pills und werden an der Cursorposition des zuletzt bearbeiteten
   Feldes eingefügt. Die Rechnungs-Mail hat einen Standardtext, solange keiner eingerichtet ist.
+
+### F17 – Diktat mit lokalem Whisper · K
+
+- Im Editor (Wissensdatenbank, Schreibbereiche) startet „Diktieren“ eine Mikrofonaufnahme, ein zweiter Klick beendet
+  sie; der erkannte Text wird an der Schreibmarke eingefügt (ersetzt eine Auswahl). Wurde der Eintrag inzwischen
+  gewechselt, landet der Text in der Zwischenablage statt im falschen Dokument.
+- Aufnahme über die Windows-Medienaufnahme (WAV 16 kHz mono, kein Zusatzpaket) in einen Temp-Ordner, der danach gelöscht
+  wird. Wird der Editor ausgeblendet, wird eine laufende Aufnahme verworfen.
+- Umwandlung nur durch ein lokal vorhandenes Whisper (Einstellungen → Diktat, Standard „Aus“): Programmaufruf mit
+  Platzhaltern `{audio}`, `{model}`, `{language}`, `{output}`, `{outdir}` (Vorlagen für whisper.cpp und
+  openai-whisper) oder HTTP-Server (whisper.cpp `/inference`, OpenAI-kompatibel `/v1/audio/transcriptions`).
+- Fehler (kein Mikrofon, Zugriff verweigert, Programm/Server nicht erreichbar, Zeitlimit 5 Minuten) erscheinen als
+  Statusmeldung im Editor und dürfen die Oberfläche nie blockieren.
 
 ---
 

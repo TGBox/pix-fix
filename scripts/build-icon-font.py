@@ -78,6 +78,7 @@ ICONS = {
     "InsertImage": "image_add",
     "CopyButton": "copy_add",
     "Snippets": "text_add",
+    "Microphone": "mic",
     "PreviousHit": "chevron_up",
     "NextHit": "chevron_down",
     # Navigation und Hilfe
