@@ -21,6 +21,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 
 ### Hinzugefügt
 
+- Diktat im Editor (Wissensdatenbank, Schreibbereiche): „Diktieren“ nimmt über das Mikrofon auf und fügt den Text ein,
+  den ein lokal vorhandenes Whisper erkennt – als Programm (whisper.cpp, openai-whisper) oder lokaler Server
+  (whisper.cpp-Server, OpenAI-kompatibel). Einrichtung unter Einstellungen → Diktat, standardmäßig aus.
+
 - Darstellung je Nutzer (Einstellungen → Allgemein, wirkt sofort): Schaltflächen „Symbol und Text“ (Standard), „Nur
   Symbol“ oder „Nur Text“; Farbgebung „Dezent“ (Standard, nur die Hauptaktion farbig) oder „Farbig“ nach Bedeutung
   (Grün = neu, Rot = löschen, Orange = Vorsicht, Blau = Aktion), in Hell und Dunkel. Tooltips nennen Funktion und

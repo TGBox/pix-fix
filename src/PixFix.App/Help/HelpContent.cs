@@ -104,6 +104,8 @@ public static class HelpContent
                     "„Kopier-Button“: Text markieren (z. B. einen Pfad oder Befehl) und daraus einen Button machen – "
                     + "ein Klick kopiert den Text in die Zwischenablage.",
                     "„Bausteine ▾“: häufige Lösungstexte an der Cursorposition einfügen oder markierten Text als Baustein speichern.",
+                    "„Diktieren“: sprechen statt tippen – erneut klicken beendet die Aufnahme, der Text erscheint an der "
+                    + "Cursorposition. Voraussetzung ist ein lokales Whisper (Einstellungen → Diktat).",
                     "Die deutsche Rechtschreibprüfung unterstreicht Tippfehler rot.",
                 ]),
             ],

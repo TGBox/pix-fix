@@ -48,6 +48,7 @@
   <sys:String x:Key="Icon.InsertImage">&#xF48C;</sys:String> <!-- image_add -->
   <sys:String x:Key="Icon.CopyButton">&#xE420;</sys:String> <!-- copy_add -->
   <sys:String x:Key="Icon.Snippets">&#xECB0;</sys:String> <!-- text_add -->
+  <sys:String x:Key="Icon.Microphone">&#xE7FA;</sys:String> <!-- mic -->
   <sys:String x:Key="Icon.PreviousHit">&#xF2B7;</sys:String> <!-- chevron_up -->
   <sys:String x:Key="Icon.NextHit">&#xF2A4;</sys:String> <!-- chevron_down -->
   <sys:String x:Key="Icon.Menu">&#xF561;</sys:String> <!-- navigation -->

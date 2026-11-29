@@ -176,6 +176,101 @@
                            Text="Der TI-Monitor fragt die gematik-Quellen TI-Status (aktive Einschränkungen) und TI-Lagebild (E-Rezept, ePA, KIM, VSDM, TI-Anschluss …) ab. Grün = keine aktive Störung, Gelb = Einschränkung (Teilausfall), Rot = aktive Störung, Orange = eine Abfrage war nicht vollständig. Abfragefehler bleiben im Monitor und stören PixFix nicht." />
             </StackPanel>
         </TabItem>
+        <TabItem Header="Diktat">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel DataContext="{Binding Dictation}" Margin="8" MaxWidth="820" HorizontalAlignment="Left">
+                    <TextBlock Text="Diktat mit lokalem Whisper" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,4,0,10" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                               Text="Im Editor (Wissensdatenbank, Schreibbereiche) mit „Diktieren“ sprechen statt tippen. Die Aufnahme wird von einem Whisper auf diesem Rechner bzw. im eigenen Netz in Text umgewandelt; die Audiodatei wird danach gelöscht. Das Mikrofon muss in Windows für Desktop-Apps freigegeben sein." />
+                    <DockPanel>
+                        <TextBlock Text="Whisper-Anbindung" Width="180" VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" DisplayMemberPath="Label"
+                                  Width="320" HorizontalAlignment="Left" />
+                    </DockPanel>
+
+                    <!-- Programm (whisper.cpp, openai-whisper) -->
+                    <StackPanel Margin="0,12,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsProgramMode}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <DockPanel>
+                            <TextBlock Text="Programm" Width="180" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Durchsuchen …" Command="{Binding BrowseProgramCommand}" Padding="12,4" Margin="6,0,0,0" />
+                            <TextBox Text="{Binding Program, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock Text="Modell" Width="180" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Durchsuchen …" Command="{Binding BrowseModelCommand}" Padding="12,4" Margin="6,0,0,0" />
+                            <TextBox Text="{Binding Model, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <TextBlock Margin="180,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                   Text="whisper.cpp: Programm whisper-cli.exe und Modelldatei (z. B. ggml-small.bin). Python-whisper: Programm whisper.exe und Modellname (z. B. small) oder Pfad zur .pt-Datei." />
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock Text="Aufrufparameter" Width="180" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding Arguments, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="180,6,0,0">
+                            <Button Content="Vorlage whisper.cpp" Command="{Binding UseWhisperCppCommand}" Padding="12,4" Margin="0,0,6,0" />
+                            <Button Content="Vorlage Python-whisper" Command="{Binding UsePythonWhisperCommand}" Padding="12,4" />
+                        </StackPanel>
+                        <TextBlock Margin="180,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                   Text="Platzhalter: {audio} Aufnahme (WAV, 16 kHz mono), {model} Modell, {language} Sprache, {output} Ausgabedatei ohne .txt, {outdir} Ausgabeordner. PixFix liest die erzeugte .txt-Datei, sonst die Bildschirmausgabe." />
+                    </StackPanel>
+
+                    <!-- Server (whisper.cpp-Server oder OpenAI-kompatibel) -->
+                    <StackPanel Margin="0,12,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsServerMode}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <DockPanel>
+                            <TextBlock Text="Server-Adresse" Width="180" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Standard" Command="{Binding ResetServerUrlCommand}" Padding="12,4" Margin="6,0,0,0" />
+                            <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock Text="Modellname (optional)" Width="180" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding ServerModel, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <TextBlock Margin="180,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                   Text="whisper.cpp-Server: http://127.0.0.1:8080/inference. OpenAI-kompatible Server (z. B. faster-whisper-server, LocalAI): …/v1/audio/transcriptions, Modellname je nach Server." />
+                    </StackPanel>
+
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock Text="Sprache" Width="180" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding Language, UpdateSourceTrigger=LostFocus}" Width="80" HorizontalAlignment="Left" />
+                    </DockPanel>
+                    <TextBlock Margin="180,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                               Text="Sprachcode, z. B. de oder en. „auto“ erkennt die Sprache selbst (whisper.cpp und Server)." />
+
+                    <TextBlock Text="{Binding SetupStatus}" Margin="0,16,0,0" TextWrapping="Wrap" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSetupComplete}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
         <TabItem Header="Import aus PixFix 69">
                 <!-- Import aus PixFix 69 (SPEC F12) -->
                 <DockPanel DataContext="{Binding Import}" Margin="8">

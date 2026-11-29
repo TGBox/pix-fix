@@ -3,10 +3,10 @@ using PixFix.App.Ti;
 
 namespace PixFix.App.Settings;
 
-/// <summary>Bereich „Einstellungen“: Anruf-Einstellungen, Sicherung, TI-Monitor und Import aus PixFix 69.</summary>
+/// <summary>Bereich „Einstellungen“: Anruf-Einstellungen, Sicherung, TI-Monitor, Diktat und Import aus PixFix 69.</summary>
 public sealed class SettingsViewModel
 {
-    public SettingsViewModel(GeneralSettingsViewModel general, CallSettingsViewModel calls, BackupViewModel backup, ImportViewModel import, TiMonitorViewModel ti)
+    public SettingsViewModel(GeneralSettingsViewModel general, CallSettingsViewModel calls, BackupViewModel backup, ImportViewModel import, TiMonitorViewModel ti, DictationSettingsViewModel dictation)
     {
         ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(import);
@@ -15,6 +15,7 @@ public sealed class SettingsViewModel
         Backup = backup;
         Import = import;
         Ti = ti;
+        Dictation = dictation;
         backup.RestoreSucceeded += (_, _) => DataReplaced?.Invoke(this, EventArgs.Empty);
         import.ImportSucceeded += (_, _) => DataReplaced?.Invoke(this, EventArgs.Empty);
     }
@@ -31,4 +32,6 @@ public sealed class SettingsViewModel
     public ImportViewModel Import { get; }
 
     public TiMonitorViewModel Ti { get; }
+
+    public DictationSettingsViewModel Dictation { get; }
 }

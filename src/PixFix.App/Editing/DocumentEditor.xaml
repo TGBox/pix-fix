@@ -43,6 +43,10 @@
                 <Button Style="{StaticResource ToolButton}" Content="Bausteine ▾" Click="OnSnippets"
                         common:ActionButton.Icon="{StaticResource Icon.Snippets}"
                         common:ActionButton.Description="Lösungsbaustein an der Cursorposition einfügen, markierten Text als Baustein speichern oder Bausteine verwalten" />
+                <ToggleButton x:Name="DictateButton" Style="{StaticResource ActionToggleButton}" Content="Diktieren" Click="OnDictate"
+                              Focusable="False" MinWidth="30" MinHeight="28" Margin="0,0,2,2" Padding="6,3"
+                              common:ActionButton.Icon="{StaticResource Icon.Microphone}"
+                              common:ActionButton.Description="Mit dem Mikrofon diktieren (lokales Whisper, Einstellungen → Diktat). Erneut klicken beendet die Aufnahme und fügt den Text an der Cursorposition ein." />
                 <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </WrapPanel>
         </DockPanel>
