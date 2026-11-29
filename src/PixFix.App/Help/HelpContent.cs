@@ -108,6 +108,18 @@ public static class HelpContent
                     + "Cursorposition. Voraussetzung ist ein lokales Whisper (Einstellungen → Diktat).",
                     "Die deutsche Rechtschreibprüfung unterstreicht Tippfehler rot.",
                 ]),
+                new("Wissen weitergeben und übernehmen", [
+                    "„Wissen exportieren …“ speichert ganze Abschnitte oder den geöffneten Eintrag als Wissenspaket "
+                    + "(.pixfix-wissen) für Kollegen. Im Paket stehen nur diese Einträge mit ihren Bildern – keine Anrufe, "
+                    + "Vorlagen, Schreibbereiche oder Einstellungen.",
+                    "Vor dem Weitergeben die Bilder ansehen: Screenshots aus der Praxissoftware können Patientendaten zeigen.",
+                    "„Wissen übernehmen …“ lädt Einträge aus dem Wissenspaket oder der Sicherung eines Kollegen dazu. Deine "
+                    + "eigenen Einträge bleiben erhalten, und vorher wird dein Stand gesichert.",
+                    "In der Auswahl steht je Eintrag „neu“, „schon vorhanden“ oder „anders als meiner“. Neue sind vorausgewählt.",
+                    "Bei „anders als meiner“ entscheidest du: überspringen, als Kopie übernehmen oder deinen ersetzen. Dein "
+                    + "ersetzter Eintrag liegt danach im Papierkorb; geschützte Einträge werden nie ersetzt.",
+                    "Übernommene Einträge zeigen oben „übernommen von …“. Favorit, Schutz und Archiv des Kollegen kommen nicht mit.",
+                ]),
             ],
             Knowledge),
         new(
@@ -220,6 +232,8 @@ public static class HelpContent
                     "Auf dem alten Rechner „Jetzt sichern“, die .pixfix-Datei mitnehmen und auf dem neuen Rechner "
                     + "„Sicherung wiederherstellen …“ wählen.",
                     "Daten aus dem alten PixFix 69 übernimmt der Reiter „Import aus PixFix 69“.",
+                    "Nur das Wissen einer Kollegin dazuladen, ohne die eigenen Daten zu ersetzen: in der Wissensdatenbank "
+                    + "„Wissen übernehmen …“. Ein Wissenspaket lässt sich nicht als Sicherung wiederherstellen.",
                 ]),
             ],
             Settings),
