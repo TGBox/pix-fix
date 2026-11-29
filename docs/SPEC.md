@@ -315,6 +315,7 @@ Abweichungen vom Entwurf und Festlegungen beim Bau:
 - Ist beim Ersetzen der eigene Eintrag geschützt, bietet die Auswahl „ersetzen“ gar nicht erst an.
 - Die Herkunft ist auf 60 Zeichen begrenzt und steht im Kopf des Eintrags („übernommen von …“).
 - Während Export oder Übernahme läuft keine automatische Sicherung (gemeinsame Sperre mit F11).
+- Die Hilfe im Programm beschreibt beide Knöpfe (Wissensdatenbank → „Wissen weitergeben und übernehmen“).
 
 **Tests:** Auswahlzustände (neu/gleich/anders), jede der drei Konfliktwahlen, geschützter Eintrag, Abschnitt über
 Namen, Bild schon vorhanden, beschädigtes Archiv, neuere Schemaversion, Abbruch mitten in der Übernahme (Bestand
