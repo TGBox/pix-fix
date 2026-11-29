@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using PixFix.Infrastructure.Assets;
 using PixFix.Infrastructure.Data;
 using PixFix.Infrastructure.Legacy;
+using PixFix.Infrastructure.Settings;
 
 namespace PixFix.Infrastructure.Tests;
 
@@ -199,5 +200,30 @@ public sealed class LegacyImporterTests : IDisposable
         Assert.False(report.Succeeded);
         using var db = database.Open();
         Assert.True(PixFixDatabase.HasNoUserData(db));
+    }
+
+    [Fact]
+    public void UpgradesLegacyEmptyBracketBillingBodyOnImport()
+    {
+        fixture.WithDefaultData();
+        var settingsPath = Path.Combine(fixture.DataDirectory, "settings.xml");
+        var xml = File.ReadAllText(settingsPath).Replace(
+            "<BillableSupportRecipient>rechnung@example.invalid</BillableSupportRecipient>",
+            """
+            <BillableSupportRecipient>rechnung@example.invalid</BillableSupportRecipient>
+              <BillableSupportBody>Bei Praxis[   ] L- [   ] wurde am [   ] um [   ] Uhr kostenpflichtiger Support in Form von FW durchgeführt.
+
+            Diese Leistung ist unter der ID [   ] dokumentiert.
+
+            Die aufgebrachte Arbeitszeit hierfür beträgt [  ] Minuten. Die Kosten hier betragen [  ]€.</BillableSupportBody>
+            """,
+            StringComparison.Ordinal);
+        File.WriteAllText(settingsPath, xml);
+
+        var report = importer.Import(fixture.ProgramDirectory);
+
+        Assert.True(report.Succeeded, report.ToText());
+        var settings = new SettingsRepository(database);
+        Assert.Equal(SettingKeys.BillingMailBodyDefault, settings.Get(SettingKeys.BillingMailBody));
     }
 }

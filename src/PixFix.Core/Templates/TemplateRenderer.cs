@@ -11,6 +11,9 @@ public static class TemplatePlaceholders
     public const string Solution = "LOESUNG";
     public const string Email = "EMAIL";
     public const string Fax = "FAX";
+    public const string Date = "DATUM";
+    public const string Time = "UHRZEIT";
+    public const string Minutes = "MINUTEN";
 
     /// <summary>Alle Platzhalter in Anzeigereihenfolge – für die Pills in den Vorlagen-Editoren.</summary>
     public static IReadOnlyList<PlaceholderInfo> All { get; } =
@@ -21,6 +24,9 @@ public static class TemplatePlaceholders
         new(Solution, "Lösung"),
         new(Email, "E-Mail"),
         new(Fax, "Fax"),
+        new(Date, "Datum"),
+        new(Time, "Uhrzeit"),
+        new(Minutes, "Arbeitszeit (Minuten)"),
     ];
 }
 

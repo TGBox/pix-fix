@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using PixFix.Core.Templates;
 
@@ -101,10 +102,21 @@ public static partial class CallRules
         return string.IsNullOrWhiteSpace(address) ? null : address.Trim();
     }
 
-    /// <summary>Platzhalter {LNUM}, {ID}, {WARUM}, {LOESUNG}, {EMAIL}, {FAX} einsetzen.</summary>
-    public static string ApplyTemplate(Call call, string? text)
+    /// <summary>Platzhalter {LNUM}, {ID}, {WARUM}, {LOESUNG}, {EMAIL}, {FAX}, {DATUM}, {UHRZEIT}, {MINUTEN} einsetzen.</summary>
+    public static string ApplyTemplate(Call call, string? text, TimeZoneInfo? timeZone = null)
     {
         ArgumentNullException.ThrowIfNull(call);
+        var zone = timeZone ?? TimeZoneInfo.Local;
+        DateTimeOffset? timestampUtc = call.BillingStartUtc
+            ?? call.ReceivedUtc
+            ?? (call.CreatedUtc != default ? call.CreatedUtc : null);
+        var localTimestamp = timestampUtc is { } ts ? TimeZoneInfo.ConvertTime(ts, zone) : (DateTimeOffset?)null;
+        var dateText = localTimestamp?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
+        var timeText = localTimestamp?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+        var minutesText = BillingDuration(call) is { } duration
+            ? ((int)Math.Round(duration.TotalMinutes, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture)
+            : string.Empty;
+
         return TemplateRenderer.Render(text ?? string.Empty, new Dictionary<string, string?>
         {
             [TemplatePlaceholders.CustomerNumber] = call.CustomerNumber,
@@ -113,6 +125,9 @@ public static partial class CallRules
             [TemplatePlaceholders.Solution] = call.SolutionText,
             [TemplatePlaceholders.Email] = call.Email1,
             [TemplatePlaceholders.Fax] = call.Fax,
+            [TemplatePlaceholders.Date] = dateText,
+            [TemplatePlaceholders.Time] = timeText,
+            [TemplatePlaceholders.Minutes] = minutesText,
         });
     }
 

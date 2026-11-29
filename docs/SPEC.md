@@ -117,7 +117,7 @@ kein Fehlertext („[OCR-Fehler …]“) als Suchtext verwendet.
 ### F6 – Vorlagen und Kommunikation · M
 
 - E-Mail-Vorlagen, Fax-Vorlagen und Fax-Dokumente, Schnelltextbausteine, Anrufgründe, Lösungstexte, Cobra-Schnelltexte.
-- Platzhalter: `{LNUM}`, `{ID}`, `{WARUM}`, `{LOESUNG}`, `{EMAIL}`, `{FAX}` – vollständige Liste in PixFix 69.
+- Platzhalter: `{LNUM}`, `{ID}`, `{WARUM}`, `{LOESUNG}`, `{EMAIL}`, `{FAX}` (aus PixFix 69) sowie `{DATUM}`, `{UHRZEIT}`, `{MINUTEN}` (aus Abrechnungs- bzw. Anrufzeitpunkt und Abrechnungsdauer).
 - E-Mail über das konfigurierte Mailprogramm (mailto bzw. Outlook) erzeugen; Fax als PDF/Druck.
 - Vorlagen gehören zu den gesicherten Nutzdaten.
 
@@ -232,7 +232,7 @@ Allgemein, wirkt sofort, je Nutzer in `settings`).
 - **Umsetzung:** Stile `ActionButton`/`ActionToggleButton` in `Themes/Controls.xaml` mit den angehängten Eigenschaften
   `ActionButton.Icon`, `.Role` (Neutral, Primary, Create, Danger, Warning, Action) und `.Description`.
 - **Vorlagen:** Platzhalter erscheinen als anklickbare Pills und werden an der Cursorposition des zuletzt bearbeiteten
-  Feldes eingefügt. Die Rechnungs-Mail hat einen Standardtext, solange keiner eingerichtet ist.
+  Feldes eingefügt. Die Rechnungs-Mail nutzt einen Standardtext mit Platzhaltern (`{LNUM}`, `{DATUM}`, `{UHRZEIT}`, `{ID}`, `{MINUTEN}`); der alte PixFix-69-Standardtext mit leeren eckigen Klammern wird beim Import und beim Laden automatisch auf diese Platzhalter umgestellt.
 
 ### F17 – Diktat mit lokalem Whisper · K
 

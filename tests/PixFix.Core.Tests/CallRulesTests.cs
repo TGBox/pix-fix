@@ -1,4 +1,5 @@
 using PixFix.Core.Calls;
+using PixFix.Core.Templates;
 
 namespace PixFix.Core.Tests;
 
@@ -145,5 +146,38 @@ public class CallRulesTests
         var pending = CallRules.PendingRemindersToday(new[] { evening, tomorrow, inactive, done, overdue }, Now, Berlin);
 
         Assert.Equal(new[] { "overdue", "evening" }, pending.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void TemplateUsesBillingDateTimeAndMinutes()
+    {
+        // 2026-11-27 10:15 UTC = 11:15 in Europe/Berlin (UTC+1).
+        var start = new DateTimeOffset(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+        var call = NewCall() with
+        {
+            CustomerNumber = "00074",
+            CustomerId = "1888",
+            BillingStartUtc = start,
+            BillingEndUtc = start.AddMinutes(23),
+        };
+
+        var rendered = CallRules.ApplyTemplate(call, BillingMailTemplate.DefaultBody, Berlin);
+
+        Assert.Equal(
+            "Bei Praxis [   ] L- 00074 wurde am 27.11.2026 um 11:15 Uhr kostenpflichtiger Support in Form von FW durchgeführt.\r\n\r\n"
+            + "Diese Leistung ist unter der ID 1888 dokumentiert.\r\n\r\n"
+            + "Die aufgebrachte Arbeitszeit hierfür beträgt 23 Minuten. Die Kosten hier betragen [  ]€.",
+            rendered);
+    }
+
+    [Fact]
+    public void TemplateFallsBackToReceivedThenCreatedAndLeavesMinutesEmptyWithoutEnd()
+    {
+        var received = new DateTimeOffset(2026, 7, 15, 8, 5, 0, TimeSpan.Zero); // 10:05 in Berlin (CEST, UTC+2)
+        var withReceived = NewCall() with { ReceivedUtc = received };
+        Assert.Equal("15.07.2026 10:05 []", CallRules.ApplyTemplate(withReceived, "{DATUM} {UHRZEIT} [{MINUTEN}]", Berlin));
+
+        // CreatedUtc = Now (2026-11-27 10:00 UTC = 11:00 Berlin)
+        Assert.Equal("27.11.2026 11:00 []", CallRules.ApplyTemplate(NewCall(), "{DATUM} {UHRZEIT} [{MINUTEN}]", Berlin));
     }
 }

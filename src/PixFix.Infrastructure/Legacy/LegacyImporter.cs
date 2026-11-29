@@ -529,6 +529,21 @@ public sealed class LegacyImporter
             var element = root.Element(legacy);
             if (element is not null && !element.HasElements)
             {
+                if (key == Settings.SettingKeys.BillingMailBody)
+                {
+                    if (!string.IsNullOrWhiteSpace(element.Value))
+                    {
+                        WriteSetting(ctx, key, BillingMailTemplate.UpgradeLegacyBody(element.Value));
+                    }
+
+                    continue;
+                }
+
+                if (key == Settings.SettingKeys.BillingMailSubject && string.IsNullOrWhiteSpace(element.Value))
+                {
+                    continue;
+                }
+
                 WriteSetting(ctx, key, element.Value);
             }
         }

@@ -51,6 +51,44 @@ public sealed class SettingsRepositoryTests : IDisposable
         Assert.False(repository.GetFlag(SettingKeys.SidebarCollapsed, false));
     }
 
+    [Fact]
+    public void GetBillingMailBodyReturnsDefaultWhenUnsetOrBlank()
+    {
+        var repository = CreateRepository();
+
+        Assert.Equal(SettingKeys.BillingMailBodyDefault, repository.GetBillingMailBody());
+
+        repository.Set(SettingKeys.BillingMailBody, "   ");
+        Assert.Equal(SettingKeys.BillingMailBodyDefault, repository.GetBillingMailBody());
+    }
+
+    [Fact]
+    public void GetBillingMailBodyUpgradesStoredLegacyTextInPlace()
+    {
+        var repository = CreateRepository();
+        const string legacyBody =
+            "Bei Praxis[   ] L- [   ] wurde am [   ] um [   ] Uhr kostenpflichtiger Support in Form von FW durchgeführt.\r\n\r\n"
+            + "Diese Leistung ist unter der ID [   ] dokumentiert.\r\n\r\n"
+            + "Die aufgebrachte Arbeitszeit hierfür beträgt [  ] Minuten. Die Kosten hier betragen [  ]€.";
+        repository.Set(SettingKeys.BillingMailBody, legacyBody);
+
+        var loaded = repository.GetBillingMailBody();
+
+        Assert.Equal(SettingKeys.BillingMailBodyDefault, loaded);
+        Assert.Equal(SettingKeys.BillingMailBodyDefault, repository.Get(SettingKeys.BillingMailBody));
+    }
+
+    [Fact]
+    public void GetBillingMailBodyPreservesCustomText()
+    {
+        var repository = CreateRepository();
+        const string custom = "Individuelle Rechnungs-Mail für L-Nummer {LNUM}.";
+        repository.Set(SettingKeys.BillingMailBody, custom);
+
+        Assert.Equal(custom, repository.GetBillingMailBody());
+        Assert.Equal(custom, repository.Get(SettingKeys.BillingMailBody));
+    }
+
     private SettingsRepository CreateRepository()
     {
         var paths = new AppPaths(directory);
