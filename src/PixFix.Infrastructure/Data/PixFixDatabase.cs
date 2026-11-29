@@ -36,6 +36,13 @@ public sealed class PixFixDatabase
     public void Migrate()
     {
         using var connection = Open();
+        Migrate(connection);
+    }
+
+    /// <summary>Wie <see cref="Migrate()"/>, für eine bereits geöffnete Datenbank (z. B. die Kopie aus einer Sicherung).</summary>
+    public static void Migrate(SqliteConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
         var current = GetSchemaVersion(connection);
         if (current > LatestSchemaVersion)
         {

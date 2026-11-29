@@ -30,7 +30,8 @@ Es bündelt in einem Fenster:
 
 ## **Nicht-Ziele (vorerst)**
 
-- Gemeinsame Datenbank für mehrere Mitarbeiter / Serverbetrieb.
+- Gemeinsame Datenbank für mehrere Mitarbeiter / Serverbetrieb. Ein gemeinsamer **Wissenskatalog** ist seit 29.11.2026
+  als spätere Stufe entworfen (F18, F19) – als Abgleich lokaler Datenbanken, nicht als geteilte Datenbankdatei.
 - Exakte Nachbildung der Cobra-Bildschirmauslese per OCR (siehe F10).
 - OneNote-/DOCX-Import (nur falls der Mitarbeiter ihn noch braucht – offene Frage).
 - Pixelgenaue Nachbildung der WinForms-Oberfläche.
@@ -247,6 +248,181 @@ Allgemein, wirkt sofort, je Nutzer in `settings`).
 - Fehler (kein Mikrofon, Zugriff verweigert, Programm/Server nicht erreichbar, Zeitlimit 5 Minuten) erscheinen als
   Statusmeldung im Editor und dürfen die Oberfläche nie blockieren.
 
+### F18 – Wissen eines Kollegen übernehmen · S (umgesetzt 29.11.2026)
+
+Erste Stufe zum gemeinsamen Wissen (Entscheidung Daniel 29.11.2026): Jeder Mitarbeiter behält seinen eigenen, privaten
+Bestand. Wer Einträge eines Kollegen haben will, lädt sie aus dessen Sicherung in das eigene Programm. Anders als die
+Wiederherstellung (F11) **ersetzt** das nichts, sondern **ergänzt** den eigenen Bestand.
+
+**Quelle**
+
+- Eine PixFix-Sicherung 4.0 des Kollegen (F11). Gelesen wird daraus **nur die Wissensdatenbank**: Abschnitte,
+  Einträge, deren Bilder und Kopier-Buttons. Anrufe, Vorlagen, Schreibbereiche, Einstellungen und der Papierkorb des
+  Kollegen werden nie gelesen.
+- Zusätzlich ein eigenes Austauschformat **„Wissenspaket“** (`.pixfix-wissen`, ZIP mit `manifest.json` wie 4.0, Format
+  `PixFix-Wissenspaket`): enthält nur ausgewählte Abschnitte oder Einträge und deren Bilder. Grund: Eine volle
+  Sicherung enthält die Anrufkarten mit Kundendaten des Kollegen – sie sollte nicht weitergereicht werden müssen, nur
+  um Wissen zu teilen. Erzeugt über „Wissen exportieren …“ in der Wissensdatenbank.
+- Prüfung wie bei der Wiederherstellung: Hashes aller Dateien, Schutz vor Pfad-Traversal, Schemaversion. Eine Quelle
+  mit neuerer Schemaversion als das eigene Programm wird abgelehnt („Bitte zuerst PixFix aktualisieren“).
+
+**Ablauf**
+
+1. „Wissen übernehmen …“ → Datei wählen → Prüfung → Auswahlfenster.
+2. Das Auswahlfenster zeigt die Einträge der Quelle nach Abschnitt, je Eintrag mit Zustand:
+   - **neu** – diese ID gibt es bei mir nicht (vorausgewählt),
+   - **gleich** – gleiche ID, gleicher Inhalt (nicht wählbar),
+   - **anders** – gleiche ID, anderer Inhalt (nicht vorausgewählt; Entscheidung je Eintrag, siehe unten).
+   Archivierte Einträge der Quelle sind nicht vorausgewählt.
+3. Herkunft angeben (Freitext, z. B. Name oder Kürzel des Kollegen; vorbelegt aus dem Dateinamen). Sie wird am
+   Eintrag gespeichert und in der Liste als Hinweis gezeigt.
+4. Übernahme in **einer** Transaktion; vorher eine Sicherung des eigenen Stands wie bei F11. Bei einem Fehler bleibt
+   der eigene Bestand unverändert.
+5. Bericht: übernommen, übersprungen, als Kopie angelegt, ersetzt, neue Abschnitte, neue Bilder; Eintrag in
+   `import_log`.
+
+**Regeln**
+
+- **Gleichheit** wird an der ID erkannt (IDs aus PixFix 69 bleiben erhalten, zwei Kollegen mit demselben Altbestand
+  haben also dieselben IDs) und am Inhalts-Hash über Titel, Tags, Inhalt und die IDs der Bilder.
+- **„anders“** – nie stillschweigend überschreiben. Wahl je Eintrag: *überspringen* (Vorgabe), *als Kopie übernehmen*
+  (neue ID, Titel mit Zusatz „(von <Herkunft>)“) oder *meinen ersetzen* (meine Fassung wandert in den Papierkorb).
+  Ein bei mir **geschützter** Eintrag wird nie ersetzt.
+- **Abschnitte** werden über den Namen zugeordnet (ohne Groß-/Kleinschreibung); fehlende werden am Ende angelegt.
+- **Bilder** sind über ihren SHA-256 benannt: Vorhandene werden nicht erneut kopiert, neue beim Kopieren gegen den
+  Hash geprüft. Bild, OCR-Text und Inhalt bleiben zusammen (F1).
+- **Persönliche Zustände** des Kollegen werden nicht übernommen: Der Eintrag kommt als nicht favorisiert, nicht
+  geschützt und nicht archiviert an und wird im Abschnitt hinten einsortiert.
+- Einträge im Altformat (RTF) werden unverändert übernommen und wie üblich beim ersten Öffnen umgewandelt (6.2).
+- Abgeleitete Daten (Bildsignaturen, Suchindex) werden für neue Bilder lokal berechnet.
+- **Datenschutz:** Bildschirmfotos aus der Praxissoftware können Patientendaten zeigen. Beim Export steht ein
+  deutlicher Hinweis; verantwortlich ist, wer exportiert. Wissenspakete sind keine Sicherungen und werden von den
+  Git-Schutzregeln wie Sicherungen behandelt (nie einchecken).
+
+**Datenmodell:** Migration 5 mit zwei neuen Spalten an `knowledge_entries`: `origin` (Herkunft, Text) und
+`origin_utc` (Zeitpunkt der Übernahme).
+
+**Umsetzung:** `KnowledgePackageWriter` (Export), `KnowledgeImporter` (Prüfen und Übernehmen), `KnowledgeFingerprint`
+(Gleichheit), in der Oberfläche „Wissen übernehmen …“ und „Wissen exportieren …“ in der Leiste der Wissensdatenbank.
+Abweichungen vom Entwurf und Festlegungen beim Bau:
+
+- Exportiert werden ganze Abschnitte (ankreuzbar, archivierte Einträge wahlweise) oder der geöffnete Eintrag; eine
+  freie Auswahl einzelner Einträge gibt es noch nicht.
+- Der Abschnitt zählt nicht zur Gleichheit: Wer einen übernommenen Eintrag nur in einen anderen Abschnitt verschiebt,
+  hat ihn nicht „geändert“.
+- Ein Wissenspaket lässt sich nicht als Sicherung wiederherstellen (es würde alles andere löschen); die
+  Wiederherstellung lehnt es mit einem Hinweis ab. Sicherungen von PixFix 69 sind als Quelle nicht zugelassen.
+- Ist beim Ersetzen der eigene Eintrag geschützt, bietet die Auswahl „ersetzen“ gar nicht erst an.
+- Die Herkunft ist auf 60 Zeichen begrenzt und steht im Kopf des Eintrags („übernommen von …“).
+- Während Export oder Übernahme läuft keine automatische Sicherung (gemeinsame Sperre mit F11).
+
+**Tests:** Auswahlzustände (neu/gleich/anders), jede der drei Konfliktwahlen, geschützter Eintrag, Abschnitt über
+Namen, Bild schon vorhanden, beschädigtes Archiv, neuere Schemaversion, Abbruch mitten in der Übernahme (Bestand
+unverändert), volle Sicherung als Quelle liest keine Anrufe.
+
+### F19 – Gemeinsamer Wissenskatalog über das Netzlaufwerk · K (Entwurf 29.11.2026, nicht umgesetzt)
+
+Zweite Stufe: Drei bis acht Hotline-Mitarbeiter pflegen einen gemeinsamen Katalog. Rahmen (Daniel, 29.11.2026): Es
+gibt ein Netzlaufwerk, das alle PCs erreichen; Einträge sind privat, bis sie freigegeben werden.
+
+**Grundsatz:** Jeder PC arbeitet weiter mit seiner lokalen Datenbank – Suche, Bildsuche und Editor bleiben schnell und
+funktionieren ohne Netz. Der Ordner auf dem Netzlaufwerk ist eine **Austauschablage**, keine Datenbank. `pixfix.db`
+liegt nie auf einem Netzlaufwerk (SQLite verträgt geteilte Zugriffe dort nicht).
+
+**Ablage** (Ordner in den Einstellungen wählbar; leer = Funktion aus)
+
+```text
+<Katalogordner>\
+  katalog.json              Format "PixFix-Katalog", Version, Katalog-ID
+  sections\<id>.json        ein Abschnitt je Datei: Name
+  entries\<id>.json         ein Eintrag je Datei: Titel, Abschnitt, Tags, Inhalt (XAML), OCR-Text, Bild-IDs,
+                            Kopier-Buttons, Revision, Inhalts-Hash, Verfasser, geändert von/am
+  assets\<ab>\<sha256>.<ext> Bilder, nach Hash benannt (nie überschrieben, nie geändert)
+  history\<id>\<rev>.json   frühere Fassungen eines Eintrags (die letzten 10)
+  deleted\<id>.json         Löschvermerk: wer, wann, letzte Revision
+```
+
+Eine Datei je Eintrag statt einer gemeinsamen Liste: Zwei Mitarbeiter, die verschiedene Einträge ändern, berühren nie
+dieselbe Datei.
+
+**Privat und freigegeben**
+
+- Neue Spalte `scope` am Eintrag: `private` (Vorgabe) oder `shared`.
+- „Für alle freigeben“ am Eintrag, mit Rückfrage und dem Hinweis auf Patientendaten in Bildern. Voraussetzung: Der
+  Eintrag liegt im XAML-Format vor (Altformat zuerst öffnen und speichern) und der Mitarbeiter hat unter
+  Einstellungen → Allgemein sein Kürzel eingetragen.
+- „Freigabe zurücknehmen“ macht aus dem Eintrag wieder einen privaten und setzt im Katalog einen Löschvermerk.
+- Freigegebene Einträge sind in der Liste gekennzeichnet (Symbol, Verfasser, „zuletzt geändert von …“); ein Filter
+  zeigt „nur meine“, „nur gemeinsame“, „alle“.
+- **Persönlich bleibt:** Favorit, Archiviert, Reihenfolge, zuletzt geöffnet, Scroll- und Cursorposition, Reihenfolge
+  der Abschnitte. **Gemeinsam ist:** Titel, Abschnitt, Tags, Inhalt, Bilder, OCR-Text, Kopier-Buttons, Name des
+  Abschnitts.
+
+**Abgleich**
+
+- Beim Start, alle 5 Minuten (einstellbar), nach dem Speichern eines freigegebenen Eintrags und über „Jetzt
+  abgleichen“. Immer im Hintergrund; ein nicht erreichbares Netzlaufwerk darf die Oberfläche nie blockieren.
+- **Holen:** Ordner `entries` auflisten, geänderte Dateien (Größe, Änderungszeit gegen den lokalen Merker) lesen,
+  prüfen und in die lokale Datenbank übernehmen; fehlende Bilder nachladen und gegen ihren Hash prüfen; Löschvermerke
+  verschieben meine Kopie in meinen Papierkorb.
+- **Senden:** Jeder freigegebene Eintrag kennt lokal die Revision, auf der er beruht (`base_revision`). Vor dem
+  Schreiben wird die Datei im Katalog gelesen:
+  - gleiche Revision → neue Fassung mit Revision + 1 schreiben; die alte wandert nach `history`;
+  - andere Revision → **Konflikt**, es wird nichts geschrieben.
+- **Schreiben ohne halbe Dateien:** erst in eine Temp-Datei im selben Ordner, dann umbenennen. Währenddessen eine
+  Sperrdatei `<id>.lock` (exklusiv angelegt; älter als 2 Minuten gilt als verwaist).
+- **Offline:** Änderungen bleiben lokal vorgemerkt und gehen beim nächsten Abgleich raus. Eine Statusanzeige nennt
+  „abgeglichen um …“, „n Änderungen warten“ oder „Netzlaufwerk nicht erreichbar“.
+
+**Konflikt** (zwei haben denselben Eintrag geändert)
+
+- Nie stillschweigend überschreiben, nie Texte automatisch mischen.
+- Hinweis am Eintrag: „<Kürzel> hat diesen Eintrag am … geändert.“ Wahl: *deren Fassung übernehmen* (meine wandert in
+  meinen Papierkorb), *meine als eigenen Eintrag behalten* (neue ID, privat) oder *beide ansehen*.
+- Bei drei bis acht Leuten und Einträgen, die selten gleichzeitig bearbeitet werden, ist das der seltene Fall – er muss
+  aber sauber ausgehen.
+
+**Löschen und Verlauf**
+
+- Löschen eines freigegebenen Eintrags setzt einen Löschvermerk; die letzte Fassung bleibt in `history`. Bei den
+  Kollegen landet der Eintrag im eigenen Papierkorb und lässt sich dort wiederherstellen (dann privat).
+- „Frühere Fassungen …“ am Eintrag zeigt die Fassungen aus `history` und stellt eine wieder her (als neue Revision).
+- Bilder werden im Katalog nie sofort gelöscht (ein Eintrag der Historie kann sie noch brauchen); ein Aufräumlauf
+  entfernt nur Bilder, die kein Eintrag und keine Fassung mehr nennt.
+
+**Sicherheit und Robustheit**
+
+- Jede Datei aus dem Katalog ist fremde Eingabe: Format und Version prüfen, Größen begrenzen, keine Pfade aus dem
+  Inhalt übernehmen, Bild-Hash prüfen. Eine unlesbare Datei wird übersprungen und geloggt, nie halb übernommen.
+- Zugriffsschutz liefert das Netzlaufwerk (Windows-Rechte am Ordner). Im Programm darf jeder mit Schreibrecht jeden
+  freigegebenen Eintrag ändern; Verlauf und Löschvermerke fangen Fehler auf.
+- Ein Katalog mit neuerer Formatversion wird nur gelesen, nicht beschrieben („Bitte PixFix aktualisieren“).
+- Logs nennen IDs, Revisionen und Kürzel, keine Inhalte.
+
+**Architektur**
+
+- `PixFix.Core`: `ICatalogStore` (Einträge, Abschnitte, Bilder, Verlauf lesen und schreiben) und die reine
+  Abgleichlogik (Zustände vergleichen, Konflikt erkennen) – ohne Dateizugriff, voll mit Unit-Tests abgedeckt.
+- `PixFix.Infrastructure`: `FileShareCatalogStore` für das Netzlaufwerk. Dieselbe Schnittstelle lässt sich später von
+  einem Dienst bedienen (z. B. py-connect), falls der Katalog auch außerhalb von PixFix lesbar sein soll.
+- Datenmodell: an `knowledge_entries` die Spalten `scope`, `revision`, `base_revision`, `content_hash`, `author`,
+  `modified_by`; Tabelle `catalog_state` (je Datei des Katalogs: Größe, Änderungszeit, zuletzt gesehene Revision) und
+  `catalog_outbox` (vorgemerkte Änderungen).
+
+**Bewusst nicht enthalten:** gleichzeitiges Schreiben am selben Eintrag in Echtzeit, automatisches Zusammenführen von
+Texten, Anrufe, Vorlagen und Schreibbereiche im Katalog, Rollen und Freigabe durch einen Verantwortlichen.
+
+**Vor dem Bau zu klären**
+
+1. Datenschutz: Dürfen Bildschirmfotos mit möglichen Patientendaten auf dem Netzlaufwerk liegen, und wer prüft vor
+   dem Freigeben? (Datenschutzbeauftragter)
+2. Ist der Ordner in der Sicherung des Netzlaufwerks enthalten, und wer darf ihn lesen und schreiben? (Administrator)
+3. Soll ein freigegebener Eintrag „geschützt“ werden können, sodass nur der Verfasser ihn ändert?
+4. Wer legt gemeinsame Abschnitte an und benennt sie um – alle oder eine Person?
+5. Womit startet der Katalog: mit dem Bestand eines Mitarbeiters oder leer?
+6. Verteilung: Für 3–8 PCs muss das Update geregelt sein (heute öffentliches GitHub-Release; ein Umzug auf das interne
+   GitLab ändert den Update-Hinweis F15).
+
 ---
 
 1. Nicht-funktionale Anforderungen
@@ -349,6 +525,8 @@ durch das im Metafile enthaltene Bitmap als PNG. Geprüft am echten Bestand: 662
 | 5 | Anrufe, Erinnerungen, Vorlagen, Telefonie (F4–F7) | Parallelbetrieb im Alltag möglich – **umgesetzt** |
 | 6 | Sicherung/Import (F11), Fernwartung, TI-Monitor (F8, F9) | **Version 1.0**, Ablösung PixFix 69 – **umgesetzt** (6a/6b Sicherung und Wiederherstellung 4.0/3.0/2.1, 6c Fernwartung und TI-Monitor) |
 | 7 | Cobra-Anbindung (F10) | nach Entscheidung |
+| 8 | Wissen eines Kollegen übernehmen, Wissenspaket (F18) | Wissen lässt sich von Hand weitergeben – **umgesetzt** |
+| 9 | Gemeinsamer Wissenskatalog über das Netzlaufwerk (F19) | 3–8 Mitarbeiter pflegen einen Katalog – Entwurf, nach Klärung der Fragen in F19 |
 
 Bis Phase 6 läuft PixFix 69 produktiv weiter; die neue Version liest dessen Daten nur.
 
@@ -359,7 +537,7 @@ Bis Phase 6 läuft PixFix 69 produktiv weiter; die neue Version liest dessen Dat
 1. Cobra-Anbindung: Datenbank direkt, über py-connect oder UI-Automatisierung? (vertagt)
 1. Wird der OneNote-/DOCX-Import noch gebraucht?
 1. ~~Sollen Sicherungen verschlüsselt werden?~~ Entschieden: nein; Sicherungsordner einstellbar, Standard lokal.
-1. Soll PixFix später von mehreren Hotline-Mitarbeitern genutzt werden – jeweils eigene Daten oder ein gemeinsamer Wissensbestand?
+1. ~~Soll PixFix später von mehreren Hotline-Mitarbeitern genutzt werden – jeweils eigene Daten oder ein gemeinsamer Wissensbestand?~~ Entschieden 29.11.2026: eigene Daten je Mitarbeiter, Übernahme aus der Sicherung eines Kollegen (F18), danach ein gemeinsamer Katalog freigegebener Einträge über das Netzlaufwerk (F19).
 1. Welche Fax-/Mail-Wege werden tatsächlich genutzt (Outlook, Standard-Mailprogramm, Faxdrucker)?
 1. Ist die Anrufen-Funktion über `tel:`/Unify in allen Hotline-Rechnern gleich eingerichtet?
 

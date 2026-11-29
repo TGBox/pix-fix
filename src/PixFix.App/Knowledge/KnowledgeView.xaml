@@ -56,6 +56,12 @@
                 <Button Style="{StaticResource ActionButton}" Content="_Papierkorb" Command="{Binding ShowTrashCommand}" Margin="0,0,4,4"
                         common:ActionButton.Icon="{StaticResource Icon.Trash}" common:ActionButton.Role="Danger"
                         common:ActionButton.Description="Gelöschte Einträge wiederherstellen oder endgültig löschen" />
+                <Button Style="{StaticResource ActionButton}" Content="Wissen _übernehmen …" Command="{Binding ImportKnowledgeCommand}" Margin="0,0,4,4"
+                        common:ActionButton.Icon="{StaticResource Icon.Download}"
+                        common:ActionButton.Description="Einträge aus dem Wissenspaket oder der Sicherung eines Kollegen in die eigene Wissensdatenbank laden – eigene Einträge bleiben erhalten" />
+                <Button Style="{StaticResource ActionButton}" Content="Wissen e_xportieren …" Command="{Binding ExportKnowledgeCommand}" Margin="0,0,4,4"
+                        common:ActionButton.Icon="{StaticResource Icon.Open}"
+                        common:ActionButton.Description="Ausgewählte Abschnitte oder den geöffneten Eintrag als Wissenspaket für Kollegen speichern" />
             </common:ActionBar>
             <ListBox ItemsSource="{Binding ResultsView}"
                      SelectedItem="{Binding SelectedHit}"
@@ -165,6 +171,23 @@
                     <TextBlock Text="Tags" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="12,0,6,0" />
                     <TextBox Width="260" Text="{Binding EditTags}" IsReadOnly="{Binding IsReadOnly}"
                              ToolTip="Stichwörter für die Suche, z. B. Fehlernummern oder Programmnamen" />
+                    <!-- Herkunft übernommener Einträge (SPEC F18); bei eigenen Einträgen ausgeblendet -->
+                    <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="{Binding SelectedEntry.Origin, StringFormat='übernommen von {0}'}"
+                               ToolTip="Dieser Eintrag stammt aus dem Wissenspaket oder der Sicherung eines Kollegen">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedEntry.Origin}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Grid>
 

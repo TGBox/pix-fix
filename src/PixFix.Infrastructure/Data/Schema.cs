@@ -201,6 +201,12 @@ internal static class Schema
             asset_id TEXT NOT NULL REFERENCES assets(id),
             PRIMARY KEY(entry_id, ordinal));
         """,
+
+        // 5 – Herkunft übernommener Einträge (SPEC F18): von wem und wann ein Eintrag aus fremdem Bestand kam
+        """
+        ALTER TABLE knowledge_entries ADD COLUMN origin TEXT NOT NULL DEFAULT '';
+        ALTER TABLE knowledge_entries ADD COLUMN origin_utc TEXT;
+        """,
     ];
 
     /// <summary>Tabellen mit Nutzdaten – ein Import ist nur in eine Datenbank erlaubt, in der diese leer sind.</summary>

@@ -75,6 +75,10 @@ public partial class App : Application
         builder.Services.AddSingleton<TemplateRepository>();
         builder.Services.AddSingleton<ImageSearchService>();
         builder.Services.AddSingleton<KnowledgeDocumentService>();
+        builder.Services.AddSingleton(sp => new KnowledgePackageWriter(paths, sp.GetRequiredService<PixFixDatabase>()));
+        builder.Services.AddSingleton(sp => new KnowledgeImporter(
+            paths, sp.GetRequiredService<PixFixDatabase>(), sp.GetRequiredService<AssetStore>(), sp.GetRequiredService<BackupWriter>()));
+        builder.Services.AddSingleton<KnowledgeTransfer>();
         builder.Services.AddSingleton<KnowledgeViewModel>();
         builder.Services.AddSingleton(sp => new InformationRepository(
             sp.GetRequiredService<PixFixDatabase>(), sp.GetRequiredService<AssetStore>()));

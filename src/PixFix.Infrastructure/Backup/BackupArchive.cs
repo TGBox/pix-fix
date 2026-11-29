@@ -59,7 +59,8 @@ public static class BackupArchive
         if (zip.GetEntry(BackupManifest.FileName) is { } json)
         {
             var manifest = ReadManifest(json);
-            if (manifest.Format != BackupManifest.FormatName || !manifest.Version.StartsWith("4.", StringComparison.Ordinal))
+            var isPackage = manifest.Format == BackupManifest.PackageFormatName;
+            if ((manifest.Format != BackupManifest.FormatName && !isPackage) || !manifest.Version.StartsWith("4.", StringComparison.Ordinal))
             {
                 throw new BackupException($"Unbekanntes Sicherungsformat „{manifest.Format} {manifest.Version}“. Bitte eine neuere PixFix-Version verwenden.");
             }
@@ -71,7 +72,7 @@ public static class BackupArchive
 
             return new BackupInfo(
                 archiveFile,
-                BackupKind.Current,
+                isPackage ? BackupKind.KnowledgePackage : BackupKind.Current,
                 manifest.Version,
                 manifest.CreatedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.CurrentCulture),
                 manifest.Counts,
